@@ -901,7 +901,7 @@ function AdminUserManagement({ currentUserId, onNotify, onBack, activeBatches = 
             </span>
           )) : <span className="text-xs text-slate-400">No student batch data available</span>}
         </div>
-        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
             <input
@@ -921,13 +921,15 @@ function AdminUserManagement({ currentUserId, onNotify, onBack, activeBatches = 
               </button>
             )}
           </div>
-          <input
-            type="date"
-            value={createdDate}
-            onChange={(event) => setCreatedDate(event.target.value)}
-            className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700"
-            aria-label="Filter by created date"
-          />
+          <label className="flex w-full flex-col gap-1 text-xs font-semibold text-slate-500 sm:w-auto">
+            Created date
+            <input
+              type="date"
+              value={createdDate}
+              onChange={(event) => setCreatedDate(event.target.value)}
+              className="block w-full min-w-0 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 sm:w-40"
+            />
+          </label>
           <div className="flex flex-1 gap-2">
             <select
               value={batchToAssign}

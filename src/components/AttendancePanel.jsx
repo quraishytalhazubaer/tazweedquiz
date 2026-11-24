@@ -328,11 +328,11 @@ function AttendancePanel({
               {currentBatch === 'All'
                 ? 'নম্বর দেখতে একটি নির্দিষ্ট ব্যাচ নির্বাচন করুন।'
                 : hasConfiguredBatchRange
-                  ? 'নির্বাচিত ব্যাচের নির্ধারিত সময়সীমায় প্রতি উপস্থিত দিনে ১ কাঁচা নম্বর; সর্বোচ্চ ৪ থেকে ২-এ রূপান্তর।'
+                  ? 'Mark will be calculated based on the batch start and end dates.'
                   : 'নম্বর হিসাবের জন্য পরীক্ষা কনফিগারেশন থেকে ব্যাচের শুরু ও শেষ তারিখ সেট করুন।'}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end lg:flex-nowrap">
+          <div className="ml-auto grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end lg:flex-nowrap">
             <div className="col-span-2 grid grid-cols-2 gap-2 sm:contents">
               <label className="min-w-0 text-xs font-bold text-slate-500 lg:w-36 lg:flex-none">From
                 <input
