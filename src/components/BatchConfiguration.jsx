@@ -10,6 +10,7 @@ export default function BatchConfiguration({
   triggerNotification,
   onToggleAllGraded,
   canToggleAllGraded = false,
+  canEdit = false,
 }) {
   const [activeBatches, setActiveBatches] = useState(currentActiveBatches);
   const [allBatches, setAllBatches] = useState(() => {
@@ -40,6 +41,7 @@ export default function BatchConfiguration({
   }
 
   const handleToggleBatch = (batchName) => {
+    if (!canEdit) return;
     setActiveBatches((prev) =>
       prev.includes(batchName)
         ? prev.filter((b) => b !== batchName)
@@ -49,6 +51,7 @@ export default function BatchConfiguration({
 
   const handleAddBatch = (e) => {
     e.preventDefault();
+    if (!canEdit) return;
     const trimmed = newBatchName.trim().replace(/\s+/g, '_');
     if (!trimmed) return;
 
@@ -65,6 +68,7 @@ export default function BatchConfiguration({
   };
 
   const updateBatchDate = (batch, field, value) => {
+    if (!canEdit) return;
     setBatchDateRanges((current) => ({
       ...current,
       [batch]: { ...(current[batch] || {}), [field]: value },
@@ -72,6 +76,7 @@ export default function BatchConfiguration({
   };
 
   const handleSave = async () => {
+    if (!canEdit) return;
     const invalidBatch = allBatches.find((batch) => {
       const range = batchDateRanges[batch];
       return Boolean(
@@ -145,8 +150,7 @@ export default function BatchConfiguration({
           </button>
         </div>}
 
-        {/* Create New Batch Form */}
-        <form onSubmit={handleAddBatch} className="space-y-2">
+        {canEdit && <form onSubmit={handleAddBatch} className="space-y-2">
           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
             নতুন ব্যাচ যোগ করুন (Create New Batch)
           </label>
@@ -165,7 +169,7 @@ export default function BatchConfiguration({
               <Plus className="h-4 w-4" /> যোগ করুন
             </button>
           </div>
-        </form>
+        </form>}
 
         <div className="space-y-2">
           <div className="hidden grid-cols-[minmax(0,1fr)_1fr_1fr_auto] gap-3 px-3 text-xs font-bold uppercase tracking-wider text-slate-500 sm:grid">
@@ -186,8 +190,9 @@ export default function BatchConfiguration({
                     value={batchDateRanges[batch]?.startDate || ''}
                     max={batchDateRanges[batch]?.endDate || undefined}
                     onChange={(event) => updateBatchDate(batch, 'startDate', event.target.value)}
+                    disabled={!canEdit}
                     aria-label={`${batch} ব্যাচের শুরু তারিখ`}
-                    className="mt-1 block w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"
+                    className="mt-1 block w-full rounded-lg border border-slate-200 px-2 py-2 text-sm disabled:bg-slate-100"
                   />
                 </label>
                 <label className="text-xs font-semibold text-slate-600">
@@ -197,8 +202,9 @@ export default function BatchConfiguration({
                     value={batchDateRanges[batch]?.endDate || ''}
                     min={batchDateRanges[batch]?.startDate || undefined}
                     onChange={(event) => updateBatchDate(batch, 'endDate', event.target.value)}
+                    disabled={!canEdit}
                     aria-label={`${batch} ব্যাচের শেষ তারিখ`}
-                    className="mt-1 block w-full rounded-lg border border-slate-200 px-2 py-2 text-sm"
+                    className="mt-1 block w-full rounded-lg border border-slate-200 px-2 py-2 text-sm disabled:bg-slate-100"
                   />
                 </label>
                 <button
@@ -207,8 +213,9 @@ export default function BatchConfiguration({
                   aria-checked={isActive}
                   aria-label={`${batch} batch is ${isActive ? 'active' : 'archived'}. Click to ${isActive ? 'archive' : 'activate'}.`}
                   title={`Click to ${isActive ? 'archive' : 'activate'} ${batch}`}
-                  onClick={() => handleToggleBatch(batch)}
-                  className={`flex h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-xs font-bold transition hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-[0.98] sm:w-32 ${
+                  onClick={canEdit ? () => handleToggleBatch(batch) : undefined}
+                  disabled={!canEdit}
+                  className={`flex h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-xs font-bold transition hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 sm:w-32 ${
                     isActive
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -228,8 +235,7 @@ export default function BatchConfiguration({
           {!allBatches.length && <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">আগে একটি ব্যাচ যোগ করুন।</p>}
         </div>
 
-        {/* Page Actions */}
-        <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        {canEdit && <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
           <button
             onClick={handleSave}
             disabled={saving}
@@ -238,7 +244,7 @@ export default function BatchConfiguration({
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             সেভ করুন (Save Settings)
           </button>
-        </div>
+        </div>}
       </div>
     </section>
   );

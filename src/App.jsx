@@ -173,7 +173,7 @@ export default function App() {
     ...(hasTeacherPermission(user, 'materials') ? ['materials'] : []),
     ...(hasTeacherPermission(user, 'assignments') ? ['assignments'] : []),
     ...(hasTeacherPermission(user, 'exam') || hasTeacherPermission(user, 'marks') || hasTeacherPermission(user, 'grading') ? ['exam'] : []),
-    ...(hasTeacherPermission(user, 'exam', 'edit') ? ['batchConfig'] : []),
+    ...(hasTeacherPermission(user, 'exam') ? ['batchConfig'] : []),
     ...(hasTeacherPermission(user, 'questions') ? ['questions'] : []),
     ...(hasTeacherPermission(user, 'attendance') ? ['attendance'] : []),
     ...(user?.role === 'teacher' || user?.role === 'admin' ? ['contact'] : []),
@@ -1519,7 +1519,7 @@ export default function App() {
                 canEdit={hasTeacherPermission(user, 'attendance', 'edit')}
               />
             )}
-            {visibleTeacherPage === 'batchConfig' && hasTeacherPermission(user, 'exam', 'edit') && (
+            {visibleTeacherPage === 'batchConfig' && hasTeacherPermission(user, 'exam') && (
               <BatchConfiguration
                 key={JSON.stringify([allBatches, activeBatches, batchDateRanges])}
                 onSaveConfig={handleSaveConfig}
@@ -1529,6 +1529,7 @@ export default function App() {
                 submissions={submissions}
                 onToggleAllGraded={handleToggleAllGraded}
                 canToggleAllGraded={hasTeacherPermission(user, 'grading', 'edit')}
+                canEdit={hasTeacherPermission(user, 'exam', 'edit')}
                 triggerNotification={triggerNotification}
               />
             )}
