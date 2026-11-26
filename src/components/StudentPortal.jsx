@@ -5,6 +5,7 @@ import StudentAssignments from './StudentAssignments'
 import CourseMaterials from './CourseMaterials'
 import ProfileEdit from './ProfileEdit'
 import TeacherDirectory from './TeacherDirectory'
+import PushNotificationSettings from './PushNotificationSettings'
 
 const navigation = [
   { id: 'materials', label: 'কোর্স মেটেরিয়াল', icon: BookOpen },
@@ -15,10 +16,11 @@ const navigation = [
   { id: 'profile', label: 'প্রোফাইল এডিট', icon: Pencil },
 ]
 
-function StudentPortal({ profile, userId, isArchived = false, onProfileSave, profileSaving, examView, onNotify, activeBatches = [], attendance = {}, attendanceRecords = [], onAttendanceSubmit, isDrawerOpen, onDrawerClose, onLogout, onLogoutOtherSessions, isRevokingOtherSessions }) {
+function StudentPortal({ profile, userId, isArchived = false, onProfileSave, profileSaving, examView, onNotify, activeBatches = [], attendance = {}, attendanceRecords = [], onAttendanceSubmit, isDrawerOpen, onDrawerClose, onActivePageLabelChange, onLogout, onLogoutOtherSessions, isRevokingOtherSessions, isSidebarCollapsed = false }) {
   const availableNavigation = isArchived ? navigation.filter((item) => item.id === 'materials') : navigation
   const [activeView, setActiveView] = useState(() => {
-    const savedView = sessionStorage.getItem('studentPage')
+    const savedView = new URLSearchParams(window.location.search).get('studentPage')
+      || sessionStorage.getItem('studentPage')
     return availableNavigation.some((item) => item.id === savedView) ? savedView : 'materials'
   })
   const [attendanceCode, setAttendanceCode] = useState(() => (
@@ -28,6 +30,11 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [scannerError, setScannerError] = useState('')
   const visibleActiveView = isArchived ? 'materials' : activeView
+
+  useEffect(() => {
+    const activeLabel = navigation.find(({ id }) => id === visibleActiveView)?.label || ''
+    onActivePageLabelChange?.(activeLabel)
+  }, [visibleActiveView, onActivePageLabelChange])
 
   useEffect(() => {
     if (!isScannerOpen) return undefined
@@ -84,24 +91,30 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
     }
   }
 
-  const navigationContent = (
+  const navigationContent = (isDesktopCollapsed = false) => (
     <>
-      <div className="bg-emerald-900 rounded-2xl p-5 text-white mb-4">
-        <div className="w-11 h-11 rounded-xl bg-emerald-700 flex items-center justify-center mb-3"><UserRound className="h-6 w-6 text-emerald-200" /></div>
-        <p className="font-black text-lg leading-tight">{profile.name || 'শিক্ষার্থী'}</p>
-        <p className="text-xs text-emerald-200 mt-1">{profile.designation || 'Student'}</p>
-        <div className="border-t border-emerald-700 mt-4 pt-3 text-xs space-y-1 text-emerald-100">
-          <p>Employee ID: <span className="font-bold">{profile.employeeId || '---'}</span></p>
-          <p>Branch: <span className="font-bold">{profile.branch || '---'}</span></p>
-          <p>Phone: <span className="font-bold">{profile.phone || '---'}</span></p>
+      {isDesktopCollapsed ? (
+        <div className="mb-4 flex justify-center rounded-2xl bg-emerald-900 p-2" title={profile.name || 'শিক্ষার্থী'}>
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-700"><UserRound className="h-6 w-6 text-emerald-200" /></div>
         </div>
-      </div>
+      ) : (
+        <div className="bg-emerald-900 rounded-2xl p-5 text-white mb-4">
+          <div className="w-11 h-11 rounded-xl bg-emerald-700 flex items-center justify-center mb-3"><UserRound className="h-6 w-6 text-emerald-200" /></div>
+          <p className="font-black text-lg leading-tight">{profile.name || 'শিক্ষার্থী'}</p>
+          <p className="text-xs text-emerald-200 mt-1">{profile.designation || 'Student'}</p>
+          <div className="border-t border-emerald-700 mt-4 pt-3 text-xs space-y-1 text-emerald-100">
+            <p>Employee ID: <span className="font-bold">{profile.employeeId || '---'}</span></p>
+            <p>Branch: <span className="font-bold">{profile.branch || '---'}</span></p>
+            <p>Phone: <span className="font-bold">{profile.phone || '---'}</span></p>
+          </div>
+        </div>
+      )}
       <nav className="space-y-1">
         {availableNavigation.map((item) => {
           const Icon = item.icon
           return (
-            <button key={item.id} type="button" onClick={() => selectView(item.id)} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-sm font-bold transition ${visibleActiveView === item.id ? 'bg-emerald-50 text-emerald-800 border-l-4 border-emerald-600' : 'text-slate-600 hover:bg-slate-50'}`}>
-              <Icon className="h-4 w-4" /> {item.label}
+            <button key={item.id} type="button" onClick={() => selectView(item.id)} title={isDesktopCollapsed ? item.label : undefined} className={`w-full flex items-center rounded-xl text-sm font-bold transition ${isDesktopCollapsed ? 'justify-center px-2 py-3' : 'gap-3 px-4 py-3 text-left'} ${visibleActiveView === item.id ? 'bg-emerald-50 text-emerald-800 border-l-4 border-emerald-600' : 'text-slate-600 hover:bg-slate-50'}`}>
+              <Icon className="h-4 w-4 shrink-0" /> {!isDesktopCollapsed && item.label}
             </button>
           )
         })}
@@ -110,17 +123,39 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
   )
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-6 items-start">
-      <aside className="hidden lg:block bg-white rounded-3xl border border-slate-200/70 shadow-sm p-4 lg:sticky lg:top-24">
-        {navigationContent}
+    <div
+      id="main-student-layout"
+      className="grid grid-cols-1 gap-6 items-start"
+      style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}
+    >
+      <style>{`
+        @media (min-width: 1024px) {
+          #main-student-layout { grid-template-columns: ${isSidebarCollapsed ? '76px' : '250px'} minmax(0, 1fr) !important; }
+        }
+      `}</style>
+      <aside className={`relative hidden lg:block bg-white rounded-3xl border border-slate-200/70 shadow-sm lg:sticky lg:top-24 ${isSidebarCollapsed ? 'p-2' : 'p-4'}`}>
+        {navigationContent(isSidebarCollapsed)}
+        {!isSidebarCollapsed && (
+          <button
+            type="button"
+            onClick={onLogoutOtherSessions}
+            disabled={isRevokingOtherSessions}
+            aria-label="Log out of all other sessions"
+            title={isRevokingOtherSessions ? 'Ending other sessions…' : 'Log out other sessions'}
+            className="mt-4 flex w-full items-center gap-2 rounded-2xl border border-amber-200 px-4 py-3 text-left text-xs font-black text-amber-700 transition-all hover:border-transparent hover:bg-amber-700 hover:text-white disabled:cursor-wait disabled:opacity-60"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {isRevokingOtherSessions ? 'Ending other sessions…' : 'Log out other sessions'}
+          </button>
+        )}
         <button
           type="button"
           onClick={onLogout}
           aria-label="Log out"
           title="Log out"
-          className="mt-4 flex w-full items-center gap-2 rounded-2xl border border-rose-200 px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-rose-600 transition-all hover:border-transparent hover:bg-rose-600 hover:text-white"
+          className={`mt-2 flex w-full items-center rounded-2xl border border-rose-200 text-xs font-black uppercase tracking-wider text-rose-600 transition-all hover:border-transparent hover:bg-rose-600 hover:text-white ${isSidebarCollapsed ? 'justify-center px-2 py-3' : 'gap-2 px-4 py-3 text-left'}`}
         >
-          <LogOut className="h-4 w-4" /> Log out
+          <LogOut className="h-4 w-4 shrink-0" /> {!isSidebarCollapsed && 'Log out'}
         </button>
       </aside>
 
@@ -130,6 +165,7 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
             আপনার account বা batch archive করা হয়েছে। আপনি শুধু কোর্স মেটেরিয়াল দেখতে পারবেন।
           </div>
         )}
+        {!isArchived && <PushNotificationSettings userId={userId} onNotify={onNotify} />}
         {visibleActiveView === 'materials' && <CourseMaterials onNotify={onNotify} />}
         {!isArchived && visibleActiveView === 'assignments' && <StudentAssignments profile={profile} userId={userId} onNotify={onNotify} />}
         {!isArchived && visibleActiveView === 'profile' && <ProfileEdit profile={profile} onSave={onProfileSave} saving={profileSaving} activeBatches={activeBatches} />}
@@ -209,7 +245,7 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">{navigationContent}</div>
+            <div className="flex-1 overflow-y-auto">{navigationContent()}</div>
             <button
               type="button"
               onClick={onLogoutOtherSessions}

@@ -392,7 +392,7 @@ function AttendancePanel({
               <tr>
                 <th className="px-4 py-3 font-bold">SL</th>
                 <th className="px-4 py-3 font-bold">Employee ID</th>
-                <th className="px-4 py-3 font-bold">নাম</th>
+                <th className="px-4 py-3 font-bold">Name</th>
                 <th className="px-4 py-3 font-bold">Branch</th>
                 {reportWorkingDays.map((date) => <th key={date} className="px-4 py-3 font-bold">{date}</th>)}
                 <th className="px-4 py-3 font-bold">Present</th>

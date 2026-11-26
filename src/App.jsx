@@ -25,6 +25,16 @@ import { hasTeacherPermission } from './constants/teacherPermissions';
 // ============================================================================
 const TEACHER_PASSWORD = "admin786";
 const STUDENT_ACCESS_CODE = "ibtra2024";
+const teacherPageLabels = {
+  materials: 'Course Material',
+  assignments: 'Assignments',
+  exam: 'Exam Dashboard',
+  batchConfig: 'Batch Configuration',
+  questions: 'Question Management',
+  attendance: 'Attendance',
+  contact: 'My Contact',
+  users: 'User Management',
+};
 
 const getLocalDateKey = (date = new Date()) => {
   const year = date.getFullYear();
@@ -104,6 +114,14 @@ export default function App() {
   const [loadingExamAcademicMarks, setLoadingExamAcademicMarks] = useState(false);
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
   const [isStudentMenuOpen, setIsStudentMenuOpen] = useState(false);
+  const [isTeacherMenuOpen, setIsTeacherMenuOpen] = useState(false);
+  const [studentPageLabel, setStudentPageLabel] = useState('');
+  const [isTeacherSidebarCollapsed, setIsTeacherSidebarCollapsed] = useState(
+    () => localStorage.getItem('teacherSidebarCollapsed') === 'true',
+  );
+  const [isStudentSidebarCollapsed, setIsStudentSidebarCollapsed] = useState(
+    () => localStorage.getItem('studentSidebarCollapsed') === 'true',
+  );
   const [teacherPage, setTeacherPage] = useState(() => sessionStorage.getItem('teacherDashboardPage') || 'materials');
   const [isDatabaseReachable, setIsDatabaseReachable] = useState(null); 
   const [checkingConnection, setCheckingConnection] = useState(true);
@@ -1413,10 +1431,29 @@ export default function App() {
       <NotificationToast notification={notification} onClose={() => setNotification(null)} />
       <AppHeader
         user={user}
-        onLogout={handleLogout}
-        onLogoutOtherSessions={handleLogoutOtherSessions}
-        isRevokingOtherSessions={isRevokingOtherSessions}
-        onMenuOpen={() => setIsStudentMenuOpen(true)}
+        onMenuOpen={() => {
+          if (isFullWidthStaffView) {
+            setIsTeacherMenuOpen(true);
+          } else {
+            setIsStudentMenuOpen(true);
+          }
+        }}
+        onSidebarToggle={() => {
+          if (isFullWidthStaffView) {
+            setIsTeacherSidebarCollapsed((collapsed) => {
+              const next = !collapsed
+              localStorage.setItem('teacherSidebarCollapsed', String(next))
+              return next
+            })
+          } else {
+            setIsStudentSidebarCollapsed((collapsed) => {
+              const next = !collapsed
+              localStorage.setItem('studentSidebarCollapsed', String(next))
+              return next
+            })
+          }
+        }}
+        currentPageLabel={isFullWidthStaffView ? teacherPageLabels[visibleTeacherPage] || '' : studentPageLabel}
         onOpenAccountSettings={() => setIsAccountSettingsOpen(true)}
       />
       {isAccountSettingsOpen && <AccountSettingsModal
@@ -1490,13 +1527,28 @@ export default function App() {
               </div>
             )
           ) : (
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6">
+            <div
+              id="main-teacher-layout"
+              className="grid grid-cols-1 items-start gap-5 lg:gap-6"
+              style={{ gridTemplateColumns: `minmax(0, 1fr)` }}
+            >
+            <style>{`
+              @media (min-width: 1024px) {
+                #main-teacher-layout { grid-template-columns: ${isTeacherSidebarCollapsed ? '76px' : '260px'} minmax(0, 1fr) !important; }
+              }
+            `}</style>
             <TeacherNavigation
               activePage={visibleTeacherPage}
               onPageChange={handleTeacherPageChange}
               pages={teacherPages}
               userName={user.name}
               userRole={user.role}
+              isCollapsed={isTeacherSidebarCollapsed}
+              isDrawerOpen={isTeacherMenuOpen}
+              onDrawerClose={() => setIsTeacherMenuOpen(false)}
+              onLogout={handleLogout}
+              onLogoutOtherSessions={handleLogoutOtherSessions}
+              isRevokingOtherSessions={isRevokingOtherSessions}
             />
             <div className="min-w-0">
             {!visibleTeacherPage && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">আপনার কোনো staff feature access এখনো দেওয়া হয়নি। Admin-এর সঙ্গে যোগাযোগ করুন।</p>}
@@ -1608,9 +1660,11 @@ export default function App() {
             onAttendanceSubmit={handleStudentAttendance}
             isDrawerOpen={isStudentMenuOpen}
             onDrawerClose={() => setIsStudentMenuOpen(false)}
+            onActivePageLabelChange={setStudentPageLabel}
             onLogout={handleLogout}
             onLogoutOtherSessions={handleLogoutOtherSessions}
             isRevokingOtherSessions={isRevokingOtherSessions}
+            isSidebarCollapsed={isStudentSidebarCollapsed}
             examView={
               <StudentTerminalComponent
                 formData={formData}

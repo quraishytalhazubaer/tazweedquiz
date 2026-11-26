@@ -265,8 +265,30 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
       }
       await uploadAttachments(assignmentId, form.files)
 
+      let pushResult = null
+      if (createdAssignment) {
+        const { data, error } = await supabase.functions.invoke('send-assignment-push', {
+          body: { assignmentId },
+        })
+        if (error) {
+          console.error('Assignment was created, but push notifications could not be sent:', error)
+        } else {
+          pushResult = data
+        }
+      }
+
       cancelEditing()
-      onNotify(editingId ? 'অ্যাসাইনমেন্ট হালনাগাদ হয়েছে।' : 'নতুন অ্যাসাইনমেন্ট তৈরি হয়েছে।', 'success')
+      if (!createdAssignment) {
+        onNotify('অ্যাসাইনমেন্ট হালনাগাদ হয়েছে।', 'success')
+      } else if (!pushResult) {
+        onNotify('অ্যাসাইনমেন্ট তৈরি হয়েছে, তবে push notification পাঠানো যায়নি। সেটআপ যাচাই করুন।', 'error')
+      } else if (pushResult.subscribed === 0) {
+        onNotify('নতুন অ্যাসাইনমেন্ট তৈরি হয়েছে। এই ব্যাচের কোনো শিক্ষার্থী এখনো push চালু করেননি।', 'success')
+      } else if (pushResult.failed > 0) {
+        onNotify(`নতুন অ্যাসাইনমেন্ট তৈরি হয়েছে। ${pushResult.sent}টি push পাঠানো হয়েছে; ${pushResult.failed}টি ব্যর্থ।`, 'error')
+      } else {
+        onNotify(`নতুন অ্যাসাইনমেন্ট তৈরি হয়েছে। ${pushResult.sent}টি push পাঠানো হয়েছে।`, 'success')
+      }
       await loadAssignments()
     } catch (error) {
       if (createdAssignment && assignmentId) {
@@ -556,7 +578,7 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
         <div>
           <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Student work</p>
           <h2 className="mt-2 text-2xl font-black text-slate-950">অ্যাসাইনমেন্ট</h2>
-          <p className="mt-2 text-sm text-slate-600">ব্যাচ অনুযায়ী অ্যাসাইনমেন্ট তৈরি করুন এবং জমা পর্যালোচনা করুন।</p>
+          <p className="mt-2 text-sm text-slate-600">ব্যাচ অনুযায়ী অ্যাসাইনমেন্ট তৈরি করুন এবং জমা পর্যালোচনা করুন। নতুন অ্যাসাইনমেন্টে push চালু করা শিক্ষার্থীদের notification পাঠানো হবে।</p>
         </div>
         <button type="button" onClick={loadAssignments} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-800 disabled:opacity-50">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
