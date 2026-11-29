@@ -1,7 +1,8 @@
 import { Save, UserRound, ChevronDown, X, Check } from 'lucide-react'
 import { useEffect, useState, useRef } from 'react'
+import PushNotificationSettings from './PushNotificationSettings'
 
-function ProfileEdit({ profile, onSave, saving, activeBatches = [] }) {
+function ProfileEdit({ profile, userId, onSave, saving, activeBatches = [], onNotify }) {
   const [draft, setDraft] = useState(profile)
   const [isBatchOpen, setIsBatchOpen] = useState(false)
   const batchDropdownRef = useRef(null)
@@ -170,6 +171,10 @@ function ProfileEdit({ profile, onSave, saving, activeBatches = [] }) {
             <Save className="h-4 w-4" /> {saving ? 'সংরক্ষণ হচ্ছে...' : 'তথ্য সংরক্ষণ করুন'}
           </button>
         </form>
+        <div className="mt-6 border-t border-slate-100 pt-5">
+          <h3 className="mb-3 text-sm font-black text-slate-900">Browser notifications</h3>
+          <PushNotificationSettings userId={userId} onNotify={onNotify} />
+        </div>
       </div>
     </section>
   )

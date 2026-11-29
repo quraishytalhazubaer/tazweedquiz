@@ -31,6 +31,7 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
   const [editingId, setEditingId] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [deletingAssignment, setDeletingAssignment] = useState('')
   const [fileUrls, setFileUrls] = useState({})
   const [workingSubmission, setWorkingSubmission] = useState('')
   const [replyDrafts, setReplyDrafts] = useState({})
@@ -318,6 +319,65 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
       onNotify('নির্দেশনার সংযুক্তি মুছে ফেলা হয়েছে।', 'success')
     }
     await loadAssignments()
+  }
+
+  const deleteAssignment = async (assignment) => {
+    if (!canManage) return
+    const confirmation = `"${assignment.title}" অ্যাসাইনমেন্ট, সব জমা, মন্তব্য, PDF এবং সংযুক্তি স্থায়ীভাবে মুছে যাবে। এই কাজ ফেরানো যাবে না। চালিয়ে যাবেন?`
+    if (!window.confirm(confirmation)) return
+
+    setDeletingAssignment(assignment.id)
+    try {
+      const [
+        { data: attachmentRows, error: attachmentError },
+        { data: submissionRows, error: submissionError },
+      ] = await Promise.all([
+        supabase.from('assignment_attachments').select('file_path').eq('assignment_id', assignment.id),
+        supabase.from('assignment_submissions').select('file_path').eq('assignment_id', assignment.id),
+      ])
+      if (attachmentError || submissionError) {
+        throw attachmentError || submissionError
+      }
+
+      const { data: deletedAssignment, error: deleteError } = await supabase
+        .from('assignments')
+        .delete()
+        .eq('id', assignment.id)
+        .select('id')
+        .maybeSingle()
+      if (deleteError) throw deleteError
+      if (!deletedAssignment) throw new Error('অ্যাসাইনমেন্টটি পাওয়া যায়নি বা মুছে ফেলার অনুমতি নেই।')
+
+      let fileCleanupFailed = false
+      const filesByBucket = [
+        [INSTRUCTION_BUCKET, (attachmentRows || []).map((attachment) => attachment.file_path)],
+        [SUBMISSION_BUCKET, (submissionRows || []).map((submission) => submission.file_path)],
+      ]
+      for (const [bucket, paths] of filesByBucket) {
+        const filePaths = [...new Set(paths.filter(Boolean))]
+        for (let index = 0; index < filePaths.length; index += 100) {
+          const { error } = await supabase.storage.from(bucket).remove(filePaths.slice(index, index + 100))
+          if (error) {
+            fileCleanupFailed = true
+            console.error(`Assignment was deleted, but some files could not be removed from ${bucket}:`, error)
+          }
+        }
+      }
+
+      if (editingId === assignment.id) cancelEditing()
+      await loadAssignments()
+      await onMarksUpdated?.()
+
+      if (fileCleanupFailed) {
+        onNotify('অ্যাসাইনমেন্ট ও জমার রেকর্ড মুছে গেছে; তবে কিছু ফাইল স্টোরেজ থেকে মুছতে পারেনি।', 'error')
+      } else {
+        onNotify('অ্যাসাইনমেন্ট, জমা এবং সংযুক্তি মুছে ফেলা হয়েছে।', 'success')
+      }
+    } catch (error) {
+      onNotify(`অ্যাসাইনমেন্ট মুছে ফেলা যায়নি: ${error.message}`, 'error')
+    } finally {
+      setDeletingAssignment('')
+    }
   }
 
   const resetSubmission = async (submission) => {
@@ -655,7 +715,20 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
                     {assignment.description && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{assignment.description}</p>}
                     <p className="mt-2 text-xs text-slate-500">ব্যাচ: {assignment.targets.map((target) => target.batch).join(', ') || 'নির্ধারিত নয়'}</p>
                   </div>
-                  {canManage && <button type="button" onClick={() => startEditing(assignment)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">সম্পাদনা</button>}
+                  {canManage && (
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => startEditing(assignment)} disabled={Boolean(deletingAssignment)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">সম্পাদনা</button>
+                      <button
+                        type="button"
+                        onClick={() => deleteAssignment(assignment)}
+                        disabled={saving || Boolean(deletingAssignment)}
+                        className="inline-flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                      >
+                        {deletingAssignment === assignment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        মুছুন
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {assignment.attachments.length > 0 && (

@@ -5,7 +5,6 @@ import StudentAssignments from './StudentAssignments'
 import CourseMaterials from './CourseMaterials'
 import ProfileEdit from './ProfileEdit'
 import TeacherDirectory from './TeacherDirectory'
-import PushNotificationSettings from './PushNotificationSettings'
 
 const navigation = [
   { id: 'materials', label: 'কোর্স মেটেরিয়াল', icon: BookOpen },
@@ -165,10 +164,9 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
             আপনার account বা batch archive করা হয়েছে। আপনি শুধু কোর্স মেটেরিয়াল দেখতে পারবেন।
           </div>
         )}
-        {!isArchived && <PushNotificationSettings userId={userId} onNotify={onNotify} />}
         {visibleActiveView === 'materials' && <CourseMaterials onNotify={onNotify} />}
         {!isArchived && visibleActiveView === 'assignments' && <StudentAssignments profile={profile} userId={userId} onNotify={onNotify} />}
-        {!isArchived && visibleActiveView === 'profile' && <ProfileEdit profile={profile} onSave={onProfileSave} saving={profileSaving} activeBatches={activeBatches} />}
+        {!isArchived && visibleActiveView === 'profile' && <ProfileEdit profile={profile} userId={userId} onSave={onProfileSave} saving={profileSaving} activeBatches={activeBatches} onNotify={onNotify} />}
         {!isArchived && visibleActiveView === 'teachers' && <TeacherDirectory />}
         {!isArchived && visibleActiveView === 'exam' && examView}
         {!isArchived && visibleActiveView === 'attendance' && (

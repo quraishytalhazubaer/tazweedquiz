@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.admin-user-management]
 import_map = "./functions/deno.json"
+
+[functions.send-assignment-push]
+import_map = "./functions/deno.json"
