@@ -204,12 +204,12 @@ export default function App() {
       || (String(gradingSubmission?.id) === gradingSubmissionId ? gradingSubmission : null)
     : null;
 
-  const triggerNotification = (message, type = 'success') => {
+  const triggerNotification = useCallback((message, type = 'success') => {
     setNotification({ message, type });
     setTimeout(() => {
       setNotification(null);
     }, 4500);
-  };
+  }, []);
 
   const fetchQuestions = useCallback(async () => {
     setQuestionsLoading(true);
@@ -435,7 +435,7 @@ export default function App() {
       window.removeEventListener('focus', checkSession);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [authUserId]);
+  }, [authUserId, triggerNotification]);
 
   // Synchronize initial local storage data cache
   useEffect(() => {
@@ -560,7 +560,7 @@ export default function App() {
     };
 
     loadStudentProfile();
-  }, [user]);
+  }, [user, triggerNotification]);
 
   useEffect(() => {
     if (user?.role === 'student') fetchStudentAttendance(user.user.id);
