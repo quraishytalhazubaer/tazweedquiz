@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bell, ChevronDown, ClipboardList, Download, FileText, Loader2, MessageCircle, Plus, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react'
 import { supabase } from '../supabaseClient'
 
@@ -688,7 +689,7 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
 
   return (
     <section className="space-y-6 animate-slide-in">
-      {selectedPushSummary && (
+      {selectedPushSummary && createPortal(
         <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="push-summary-title">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
@@ -717,7 +718,7 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
                 {selectedPushSummary.subscribers.map((student) => (
                   <li key={student.id} className="flex flex-wrap justify-between gap-2 text-sm">
                     <span className="font-semibold text-slate-800">{student.name}</span>
-                    <span className="text-slate-500">{student.batches.join(', ')}</span>
+                    <span className="text-slate-500">{student.branch || 'শাখা উল্লেখ নেই'}</span>
                   </li>
                 ))}
               </ul>
@@ -730,7 +731,8 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
               ঠিক আছে
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50 p-6 md:p-8">
         <div>

@@ -83,7 +83,7 @@ Deno.serve(async (request) => {
     const batches = [...new Set(targets.map((target) => target.batch))]
     const { data: students, error: studentsError } = await adminClient
       .from('profiles')
-      .select('id, full_name, batch')
+      .select('id, full_name, batch, branch')
       .eq('role', 'student')
       .eq('approved', true)
       .eq('archived', false)
@@ -108,7 +108,7 @@ Deno.serve(async (request) => {
         return {
           id: userId,
           name: student?.full_name || 'নাম নেই',
-          batches: (student?.batch || []).filter((batch: string) => batches.includes(batch)),
+          branch: student?.branch || '',
         }
       })
     const payloads = subscriptions.map((subscription) => {
