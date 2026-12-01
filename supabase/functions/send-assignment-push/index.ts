@@ -7,6 +7,15 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+type PushSubscriptionRecord = {
+  user_id: string
+  endpoint: string
+  subscription: {
+    endpoint: string
+    keys: { auth: string; p256dh: string }
+  }
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -74,23 +83,34 @@ Deno.serve(async (request) => {
     const batches = [...new Set(targets.map((target) => target.batch))]
     const { data: students, error: studentsError } = await adminClient
       .from('profiles')
-      .select('id, batch')
+      .select('id, full_name, batch')
       .eq('role', 'student')
       .eq('approved', true)
       .eq('archived', false)
       .overlaps('batch', batches)
     if (studentsError) throw new Error('Could not load students in the assignment batches.')
-    if (!students?.length) return json({ sent: 0, failed: 0, subscribed: 0 })
 
-    const studentIds = students.map((student) => student.id)
-    const { data: subscriptions, error: subscriptionsError } = await adminClient
-      .from('push_subscriptions')
-      .select('user_id, endpoint, subscription')
-      .in('user_id', studentIds)
-    if (subscriptionsError) throw new Error('Could not load student push subscriptions.')
-    if (!subscriptions?.length) return json({ sent: 0, failed: 0, subscribed: 0 })
+    let subscriptions: PushSubscriptionRecord[] = []
+    if (students?.length) {
+      const studentIds = students.map((student) => student.id)
+      const { data, error: subscriptionsError } = await adminClient
+        .from('push_subscriptions')
+        .select('user_id, endpoint, subscription')
+        .in('user_id', studentIds)
+      if (subscriptionsError) throw new Error('Could not load student push subscriptions.')
+      subscriptions = (data || []) as PushSubscriptionRecord[]
+    }
 
-    const studentById = new Map(students.map((student) => [student.id, student]))
+    const studentById = new Map((students || []).map((student) => [student.id, student]))
+    const subscribers = [...new Set(subscriptions.map((subscription) => subscription.user_id))]
+      .map((userId) => {
+        const student = studentById.get(userId)
+        return {
+          id: userId,
+          name: student?.full_name || 'নাম নেই',
+          batches: (student?.batch || []).filter((batch: string) => batches.includes(batch)),
+        }
+      })
     const payloads = subscriptions.map((subscription) => {
       const studentBatches: string[] = studentById.get(subscription.user_id)?.batch || []
       const relevantTargets = targets.filter((target) => studentBatches.includes(target.batch))
@@ -129,10 +149,29 @@ Deno.serve(async (request) => {
       if (error) console.error('Could not remove expired push subscriptions:', error.message)
     }
 
+    const sent = outcomes.filter((outcome) => outcome.sent).length
+    const failed = outcomes.filter((outcome) => !outcome.sent && !outcome.expired).length
+    const { data: pushLog, error: pushLogError } = await adminClient
+      .from('assignment_push_notifications')
+      .insert({
+        assignment_id: body.assignmentId,
+        assignment_title: assignment.title,
+        recipients: subscribers,
+        sent,
+        failed,
+        subscribed: subscriptions.length,
+      })
+      .select('id, created_at')
+      .single()
+    if (pushLogError) throw new Error('Push notifications were processed, but their recipient history could not be saved.')
+
     return json({
-      sent: outcomes.filter((outcome) => outcome.sent).length,
-      failed: outcomes.filter((outcome) => !outcome.sent && !outcome.expired).length,
+      sent,
+      failed,
       subscribed: subscriptions.length,
+      subscribers,
+      assignmentTitle: assignment.title,
+      createdAt: pushLog.created_at,
     })
   } catch (error) {
     console.error('Assignment push delivery failed:', error)

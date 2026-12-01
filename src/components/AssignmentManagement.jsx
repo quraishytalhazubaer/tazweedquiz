@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, ClipboardList, Download, FileText, Loader2, MessageCircle, Plus, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react'
+import { Bell, ChevronDown, ClipboardList, Download, FileText, Loader2, MessageCircle, Plus, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react'
 import { supabase } from '../supabaseClient'
 
 const SUBMISSION_BUCKET = 'assignment-submissions'
@@ -42,6 +42,8 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
   const [downloading, setDownloading] = useState(false)
   const [assignmentMarkDrafts, setAssignmentMarkDrafts] = useState({})
   const [bulkMarkDraft, setBulkMarkDraft] = useState('')
+  const [pushSummaries, setPushSummaries] = useState({})
+  const [selectedPushSummary, setSelectedPushSummary] = useState(null)
 
   const loadAssignments = useCallback(async () => {
     setLoading(true)
@@ -76,8 +78,35 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
       map[key] = [...(map[key] || []), comment]
       return map
     }, {}))
+    if (canManage && assignmentRows?.length) {
+      const { data: pushLogs, error: pushLogError } = await supabase
+        .from('assignment_push_notifications')
+        .select('assignment_id, assignment_title, recipients, sent, failed, created_at')
+        .in('assignment_id', assignmentRows.map((assignment) => assignment.id))
+        .order('created_at', { ascending: false })
+      if (pushLogError) {
+        setPushSummaries({})
+        onNotify(`Push notification-এর প্রাপক তালিকা লোড করা যায়নি: ${pushLogError.message}`, 'error')
+      } else {
+        const latestPushLogs = {}
+        for (const pushLog of pushLogs || []) {
+          if (!latestPushLogs[pushLog.assignment_id]) {
+            latestPushLogs[pushLog.assignment_id] = {
+              assignmentTitle: pushLog.assignment_title,
+              subscribers: pushLog.recipients,
+              sent: pushLog.sent,
+              failed: pushLog.failed,
+              createdAt: pushLog.created_at,
+            }
+          }
+        }
+        setPushSummaries(latestPushLogs)
+      }
+    } else {
+      setPushSummaries({})
+    }
     setLoading(false)
-  }, [onNotify])
+  }, [canManage, onNotify])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadAssignments() }, 0)
@@ -237,8 +266,17 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
     try {
       const values = { title: form.title.trim(), description: form.description.trim() }
       if (editingId) {
-        const { error } = await supabase.from('assignments').update(values).eq('id', editingId)
+        const { data: updatedAssignment, error } = await supabase
+          .from('assignments')
+          .update(values)
+          .eq('id', editingId)
+          .select('id')
+          .maybeSingle()
         if (error) throw error
+        if (!updatedAssignment) {
+          cancelEditing()
+          throw new Error('অ্যাসাইনমেন্টটি আর পাওয়া যাচ্ছে না। তালিকা হালনাগাদ করে আবার চেষ্টা করুন।')
+        }
       } else {
         const { data, error } = await supabase.from('assignments').insert(values).select('id').single()
         if (error) throw error
@@ -279,6 +317,18 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
       }
 
       cancelEditing()
+      if (createdAssignment && pushResult) {
+        setPushSummaries((current) => ({
+          ...current,
+          [assignmentId]: {
+            assignmentTitle: pushResult.assignmentTitle,
+            subscribers: pushResult.subscribers,
+            sent: pushResult.sent,
+            failed: pushResult.failed,
+            createdAt: pushResult.createdAt,
+          },
+        }))
+      }
       if (!createdAssignment) {
         onNotify('অ্যাসাইনমেন্ট হালনাগাদ হয়েছে।', 'success')
       } else if (!pushResult) {
@@ -296,7 +346,11 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
         const { error: cleanupError } = await supabase.from('assignments').delete().eq('id', assignmentId)
         if (cleanupError) console.error('Failed to clean up incomplete assignment:', cleanupError)
       }
-      onNotify(`অ্যাসাইনমেন্ট ${editingId ? 'হালনাগাদ' : 'তৈরি'} করা যায়নি: ${error.message}`, 'error')
+      if (!createdAssignment && error.code === '23503') cancelEditing()
+      const errorMessage = !createdAssignment && error.code === '23503'
+        ? 'অ্যাসাইনমেন্টটি মুছে গেছে বা আর পাওয়া যাচ্ছে না। তালিকা হালনাগাদ করে আবার নির্বাচন করুন।'
+        : error.message
+      onNotify(`অ্যাসাইনমেন্ট ${editingId ? 'হালনাগাদ' : 'তৈরি'} করা যায়নি: ${errorMessage}`, 'error')
       await loadAssignments()
     } finally {
       setSaving(false)
@@ -634,6 +688,50 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
 
   return (
     <section className="space-y-6 animate-slide-in">
+      {selectedPushSummary && (
+        <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="push-summary-title">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="push-summary-title" className="flex items-center gap-2 text-lg font-black text-slate-900">
+                  <Bell className="h-5 w-5 text-emerald-700" /> Push notification-এর প্রাপক
+                </h3>
+                <p className="mt-1 text-sm font-semibold text-slate-700">{selectedPushSummary.assignmentTitle}</p>
+                <p className="mt-2 text-sm text-slate-600">
+                  {selectedPushSummary.subscribers?.length || 0} জন শিক্ষার্থীর push চালু ছিল।
+                  {' '}{selectedPushSummary.sent}টি notification পাঠানো হয়েছে
+                  {selectedPushSummary.failed > 0 ? `; ${selectedPushSummary.failed}টি ব্যর্থ হয়েছে।` : '।'}
+                </p>
+                {selectedPushSummary.createdAt && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    {new Date(selectedPushSummary.createdAt).toLocaleString('bn-BD')}
+                  </p>
+                )}
+              </div>
+              <button type="button" onClick={() => setSelectedPushSummary(null)} aria-label="বন্ধ করুন" className="rounded-lg p-1 text-slate-500 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {selectedPushSummary.subscribers?.length ? (
+              <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3">
+                {selectedPushSummary.subscribers.map((student) => (
+                  <li key={student.id} className="flex flex-wrap justify-between gap-2 text-sm">
+                    <span className="font-semibold text-slate-800">{student.name}</span>
+                    <span className="text-slate-500">{student.batches.join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                এই assignment-এর ব্যাচে কোনো শিক্ষার্থীর push subscription পাওয়া যায়নি।
+              </p>
+            )}
+            <button type="button" onClick={() => setSelectedPushSummary(null)} className="mt-5 w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800">
+              ঠিক আছে
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-emerald-100 bg-emerald-50 p-6 md:p-8">
         <div>
           <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Student work</p>
@@ -692,11 +790,11 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
             ))}
           </div>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={saving || !availableBatches.length} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
+            <button type="submit" disabled={saving || Boolean(deletingAssignment) || !availableBatches.length} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? <Upload className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               {saving ? 'সংরক্ষণ হচ্ছে...' : editingId ? 'পরিবর্তন সংরক্ষণ' : 'অ্যাসাইনমেন্ট তৈরি করুন'}
             </button>
-            {editingId && <button type="button" onClick={cancelEditing} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700">বাতিল</button>}
+            {editingId && <button type="button" onClick={cancelEditing} disabled={saving || Boolean(deletingAssignment)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 disabled:opacity-50">বাতিল</button>}
           </div>
         </form>
       )}
@@ -716,7 +814,19 @@ function AssignmentManagement({ canManage = false, activeBatches = [], onNotify,
                     <p className="mt-2 text-xs text-slate-500">ব্যাচ: {assignment.targets.map((target) => target.batch).join(', ') || 'নির্ধারিত নয়'}</p>
                   </div>
                   {canManage && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {pushSummaries[assignment.id] && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPushSummary(pushSummaries[assignment.id])}
+                          aria-label={`${assignment.title}: push notification-এর প্রাপক দেখুন`}
+                          aria-haspopup="dialog"
+                          className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+                        >
+                          <Bell className="h-4 w-4" />
+                          প্রাপক ({pushSummaries[assignment.id].subscribers?.length || 0})
+                        </button>
+                      )}
                       <button type="button" onClick={() => startEditing(assignment)} disabled={Boolean(deletingAssignment)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">সম্পাদনা</button>
                       <button
                         type="button"
