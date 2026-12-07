@@ -77,7 +77,7 @@ function PushNotificationSettings({ userId, onNotify }) {
       }
 
       setSubscribed(true)
-      onNotify('Assignment notification-এর জন্য push চালু হয়েছে।', 'success')
+      onNotify('Assignment ও announcement-এর push notification চালু হয়েছে।', 'success')
     } catch (error) {
       console.error('Could not enable browser push notifications:', error)
       onNotify(`Push notification চালু করা যায়নি: ${error.message}`, 'error')
@@ -113,7 +113,7 @@ function PushNotificationSettings({ userId, onNotify }) {
   if (!supported) {
     return (
       <p className="mb-5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-        এই browser-এ push notification সমর্থিত নয়। Assignment portal-এ লগইন করলে দেখতে পারবেন।
+        এই browser-এ push notification সমর্থিত নয়। Portal-এ লগইন করলে assignment ও announcement দেখতে পারবেন।
       </p>
     )
   }
@@ -122,10 +122,10 @@ function PushNotificationSettings({ userId, onNotify }) {
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white px-4 py-3">
       <p className="text-sm text-slate-700">
         {subscribed
-          ? 'নতুন assignment-এর browser notification চালু আছে।'
+          ? 'নতুন assignment ও announcement-এর browser notification চালু আছে।'
           : permission === 'denied'
             ? 'Browser settings-এ notification অনুমতি বন্ধ আছে।'
-            : 'নতুন assignment-এর browser notification পেতে চালু করুন।'}
+            : 'নতুন assignment ও announcement-এর browser notification পেতে চালু করুন।'}
       </p>
       {permission !== 'denied' && (
         <button

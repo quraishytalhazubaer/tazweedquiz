@@ -1,6 +1,7 @@
 import { Menu, Settings, User } from 'lucide-react'
+import AnnouncementNotifications from './AnnouncementNotifications'
 
-function AppHeader({ user, onMenuOpen, onSidebarToggle, currentPageLabel, onOpenAccountSettings }) {
+function AppHeader({ user, onMenuOpen, onSidebarToggle, currentPageLabel, onOpenAccountSettings, onNotify }) {
   if (!user) return null
 
   return (
@@ -42,6 +43,7 @@ function AppHeader({ user, onMenuOpen, onSidebarToggle, currentPageLabel, onOpen
 
           {/* Right Side: Actions & User Details */}
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {user.role === 'student' && <AnnouncementNotifications userId={user.user?.id} onNotify={onNotify} />}
             {/* User Badge */}
             <div className="hidden md:flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
               <User className="h-4 w-4 text-[#1B4D1A] shrink-0" />

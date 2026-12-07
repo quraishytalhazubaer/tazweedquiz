@@ -6,3 +6,6 @@ import_map = "./functions/deno.json"
 
 [functions.send-assignment-push]
 import_map = "./functions/deno.json"
+
+[functions.send-announcement-push]
+import_map = "./functions/deno.json"

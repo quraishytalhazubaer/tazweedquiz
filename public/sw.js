@@ -3,11 +3,11 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data ? event.data.json() : {}
   } catch {
-    payload = { body: event.data?.text() || 'একটি নতুন assignment প্রকাশিত হয়েছে।' }
+    payload = { body: event.data?.text() || 'একটি নতুন announcement প্রকাশিত হয়েছে।' }
   }
 
-  event.waitUntil(self.registration.showNotification(payload.title || 'নতুন assignment', {
-    body: payload.body || 'Portal-এ assignment-এর বিস্তারিত দেখুন।',
+  event.waitUntil(self.registration.showNotification(payload.title || 'নতুন announcement', {
+    body: payload.body || 'Portal-এ বিস্তারিত দেখুন।',
     icon: '/IBBL.jpg',
     data: { url: payload.url || '/?studentPage=assignments' },
   }))

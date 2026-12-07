@@ -9,6 +9,7 @@ import StudentTerminalComponent from './components/StudentTerminal';
 import StudentPortal from './components/StudentPortal';
 import CourseMaterials from './components/CourseMaterials';
 import AssignmentManagement from './components/AssignmentManagement';
+import AnnouncementManagement from './components/AnnouncementManagement';
 import AttendancePanel from './components/AttendancePanel';
 import TeacherNavigation from './components/TeacherNavigation';
 import AdminUserManagement from './components/AdminUserManagement';
@@ -28,6 +29,7 @@ const STUDENT_ACCESS_CODE = "ibtra2024";
 const teacherPageLabels = {
   materials: 'Course Material',
   assignments: 'Assignments',
+  announcements: 'Announcements',
   exam: 'Exam Dashboard',
   batchConfig: 'Batch Configuration',
   questions: 'Question Management',
@@ -190,6 +192,7 @@ export default function App() {
   const teacherPages = [
     ...(hasTeacherPermission(user, 'materials') ? ['materials'] : []),
     ...(hasTeacherPermission(user, 'assignments') ? ['assignments'] : []),
+    ...(hasTeacherPermission(user, 'announcements') ? ['announcements'] : []),
     ...(hasTeacherPermission(user, 'exam') || hasTeacherPermission(user, 'marks') || hasTeacherPermission(user, 'grading') ? ['exam'] : []),
     ...(hasTeacherPermission(user, 'exam') ? ['batchConfig'] : []),
     ...(hasTeacherPermission(user, 'questions') ? ['questions'] : []),
@@ -1455,6 +1458,7 @@ export default function App() {
         }}
         currentPageLabel={isFullWidthStaffView ? teacherPageLabels[visibleTeacherPage] || '' : studentPageLabel}
         onOpenAccountSettings={() => setIsAccountSettingsOpen(true)}
+        onNotify={triggerNotification}
       />
       {isAccountSettingsOpen && <AccountSettingsModal
         isOpen
@@ -1554,6 +1558,7 @@ export default function App() {
             {!visibleTeacherPage && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">আপনার কোনো staff feature access এখনো দেওয়া হয়নি। Admin-এর সঙ্গে যোগাযোগ করুন।</p>}
             {visibleTeacherPage === 'materials' && <CourseMaterials canManage={hasTeacherPermission(user, 'materials', 'edit')} onNotify={triggerNotification} />}
             {visibleTeacherPage === 'assignments' && <AssignmentManagement canManage={hasTeacherPermission(user, 'assignments', 'edit')} activeBatches={activeBatches} onNotify={triggerNotification} onMarksUpdated={fetchExamAcademicMarks} />}
+            {visibleTeacherPage === 'announcements' && <AnnouncementManagement canManage={hasTeacherPermission(user, 'announcements', 'edit')} activeBatches={activeBatches} userId={user.user.id} onNotify={triggerNotification} />}
             {visibleTeacherPage === 'attendance' && (
               <AttendancePanel
                 attendance={attendance}
