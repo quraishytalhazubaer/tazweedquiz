@@ -178,14 +178,14 @@ function StudentAssignmentModal({ student, canManage = false, onClose, onNotify,
               </p>
             </div>
             {selectedAssignment && (
-              <div className="text-right lg:ml-auto lg:w-full lg:max-w-2xl">
+              <div className="text-left lg:ml-auto lg:w-full lg:max-w-2xl lg:text-right">
                 {assignments.length > 1 ? (
                   <label className="ml-auto block max-w-full text-xs font-bold text-slate-600">
                     Assignment title
                     <select
                       value={selectedAssignment.id}
                       onChange={(event) => setSelectedAssignmentId(event.target.value)}
-                      className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-right text-sm font-black text-slate-900"
+                      className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-black text-slate-900 lg:text-right"
                     >
                       {assignments.map((assignment) => (
                         <option key={assignment.id} value={assignment.id}>{assignment.title}</option>

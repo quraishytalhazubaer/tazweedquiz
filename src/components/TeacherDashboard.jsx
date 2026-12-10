@@ -570,28 +570,30 @@ function TeacherDashboard({
                           : totalMarks == null ? '---' : `${totalMarks.toFixed(2)}`}
                       </td>}
 
-                      {hasActionColumn && <td className="py-3 px-3 sm:py-4 sm:px-6">
-                        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      {hasActionColumn && <td className="min-w-[132px] py-3 px-3 sm:py-4 sm:px-6">
+                        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-end">
                           {canViewAssignments && <button
                             type="button"
                             onClick={() => setAssignmentStudent(sub)}
                             aria-label={`View assignments for ${sub.userName || sub.userId || 'student'}`}
                             aria-haspopup="dialog"
                             title="অ্যাসাইনমেন্ট ও নম্বর"
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-sky-700 transition hover:bg-sky-50 sm:h-auto sm:w-auto sm:p-2"
+                            className="inline-flex h-11 w-full items-center justify-center rounded-lg text-sky-700 transition hover:bg-sky-50 sm:h-auto sm:w-auto sm:p-2"
                           >
                             <ClipboardList className="h-5 w-5" />
                           </button>}
                           {canViewMarks && <button
+                            type="button"
                             onClick={() => onGenerateIndividualPDF([sub], triggerNotification, questions)}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-emerald-700 sm:h-auto sm:w-auto sm:p-2"
+                            className="inline-flex h-11 w-full items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-emerald-700 sm:h-auto sm:w-auto sm:p-2"
                             title="পিডিএফ ডাউনলোড"
                           >
                             <FileText className="h-4.5 w-4.5" />
                           </button>}
                           {canGrade && <button
+                            type="button"
                             onClick={() => onGrade(sub)}
-                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-900 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-green-500 hover:text-black active:bg-black"
+                            className="col-span-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-green-900 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-green-500 hover:text-black active:bg-black sm:w-auto"
                           >
                             Check
                           </button>}
