@@ -90,11 +90,11 @@ function ProfileEdit({ profile, userId, onSave, saving, activeBatches = [], onNo
           <label className="space-y-2">
             <span className="text-xs font-bold text-slate-700">লিঙ্গ (Gender, optional)</span>
             <select
-              required
               value={draft.gender || ''}
               onChange={(event) => updateField('gender', event.target.value)}
               className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold focus:outline-none focus:border-emerald-500"
             >
+              <option value="">লিঙ্গ নির্বাচন করুন (Select gender)</option>
               <option value="male">পুরুষ (Male)</option>
               <option value="female">নারী (Female)</option>
             </select>

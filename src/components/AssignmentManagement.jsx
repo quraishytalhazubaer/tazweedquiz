@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Bell, ChevronDown, ClipboardList, Download, FileText, Loader2, MessageCircle, Plus, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react'
 import { supabase } from '../supabaseClient'
+import { parseAssignmentMark } from '../utils/assignmentMarks'
 
 const SUBMISSION_BUCKET = 'assignment-submissions'
 const INSTRUCTION_BUCKET = 'assignment-instructions'
@@ -13,16 +14,6 @@ const ACCEPTED_ATTACHMENTS = {
   'image/webp': '.webp',
 }
 const emptyForm = { title: '', description: '', batches: [], deadlines: {}, files: [] }
-const parseAssignmentMark = (value) => {
-  if (value === '' || value == null) return null
-  const mark = Number(value)
-  return Number.isFinite(mark)
-    && mark >= 0
-    && mark <= 3
-    && Math.abs(mark * 100 - Math.round(mark * 100)) < 1e-8
-    ? mark
-    : null
-}
 
 function AssignmentManagement({ canManage = false, activeBatches = [], onNotify, onMarksUpdated }) {
   const [assignments, setAssignments] = useState([])

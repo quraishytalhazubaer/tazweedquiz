@@ -1637,6 +1637,9 @@ export default function App() {
               canViewMarks={hasTeacherPermission(user, 'marks')}
               canEditMarks={hasTeacherPermission(user, 'marks', 'edit')}
               canGrade={hasTeacherPermission(user, 'grading')}
+              canViewAssignments={hasTeacherPermission(user, 'assignments')}
+              canEditAssignments={hasTeacherPermission(user, 'assignments', 'edit')}
+              onAssignmentMarksUpdated={fetchExamAcademicMarks}
               questions={questions}
               questionSets={questionSets}
               onQuestionsChange={setQuestions}

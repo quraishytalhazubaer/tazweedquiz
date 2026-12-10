@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, ChevronDown, Download, FileText, Loader2, RefreshCw, Search, Settings, ShieldCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, ChevronDown, ClipboardList, Download, FileText, Loader2, RefreshCw, Search, Settings, ShieldCheck } from 'lucide-react'
 import AttendancePanel from './AttendancePanel'
 import QuestionManagement from './QuestionManagement'
+import StudentAssignmentModal from './StudentAssignmentModal'
 import { getAcademicMarksForSubmission, getCombinedTotalMarks } from '../utils/academicMarks'
 
 function TeacherDashboard({
@@ -45,6 +46,9 @@ function TeacherDashboard({
   canViewMarks = false,
   canEditMarks = false,
   canGrade = false,
+  canViewAssignments = false,
+  canEditAssignments = false,
+  onAssignmentMarksUpdated,
   questions = [],
   questionSets = [],
   onQuestionsChange,
@@ -56,6 +60,7 @@ function TeacherDashboard({
   const [sortBy, setSortBy] = useState('id')
   const [sortDirection, setSortDirection] = useState('asc')
   const [collapsedGenderGroups, setCollapsedGenderGroups] = useState({})
+  const [assignmentStudent, setAssignmentStudent] = useState(null)
   const branches = Array.from(new Set(submissions.map((sub) => sub.userBranch).filter(Boolean)))
   const getGenderSortOrder = (gender) => gender === 'male' ? 0 : gender === 'female' ? 1 : 2
   const getGenderLabel = (gender) => gender === 'male'
@@ -71,7 +76,8 @@ function TeacherDashboard({
   const allAvailableBatches = Array.from(
     new Set([...(activeBatches || []), ...submissionBatches].filter((batch) => batch && batch.trim() !== ''))
   )
-  const columnCount = 7 + (canViewMarks ? 7 : 0) + (canViewMarks || canGrade ? 1 : 0)
+  const hasActionColumn = canViewMarks || canGrade || canViewAssignments
+  const columnCount = 7 + (canViewMarks ? 7 : 0) + (hasActionColumn ? 1 : 0)
 
   const filteredSubmissions = submissions.filter((sub) => {
     const query = searchQuery.toLowerCase()
@@ -420,7 +426,7 @@ function TeacherDashboard({
                     </button>
                   </th>
                 </>}
-                {(canViewMarks || canGrade) && <th className="py-3 px-3 text-right sm:py-4 sm:px-6">অ্যাকশন</th>}
+                {hasActionColumn && <th className="py-3 px-3 text-right sm:py-4 sm:px-6">অ্যাকশন</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -564,8 +570,18 @@ function TeacherDashboard({
                           : totalMarks == null ? '---' : `${totalMarks.toFixed(2)}`}
                       </td>}
 
-                      {(canViewMarks || canGrade) && <td className="py-3 px-3 sm:py-4 sm:px-6">
+                      {hasActionColumn && <td className="py-3 px-3 sm:py-4 sm:px-6">
                         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                          {canViewAssignments && <button
+                            type="button"
+                            onClick={() => setAssignmentStudent(sub)}
+                            aria-label={`View assignments for ${sub.userName || sub.userId || 'student'}`}
+                            aria-haspopup="dialog"
+                            title="অ্যাসাইনমেন্ট ও নম্বর"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-sky-700 transition hover:bg-sky-50 sm:h-auto sm:w-auto sm:p-2"
+                          >
+                            <ClipboardList className="h-5 w-5" />
+                          </button>}
                           {canViewMarks && <button
                             onClick={() => onGenerateIndividualPDF([sub], triggerNotification, questions)}
                             className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-emerald-700 sm:h-auto sm:w-auto sm:p-2"
@@ -590,6 +606,15 @@ function TeacherDashboard({
             </tbody>
         </table>
       </div>
+      {assignmentStudent && (
+        <StudentAssignmentModal
+          student={assignmentStudent}
+          canManage={canEditAssignments}
+          onClose={() => setAssignmentStudent(null)}
+          onNotify={triggerNotification}
+          onMarksUpdated={onAssignmentMarksUpdated}
+        />
+      )}
     </div>
     )}
     </>
