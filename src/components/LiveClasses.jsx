@@ -724,7 +724,7 @@ function LiveClasses({ user, activeBatches = [], canManage = false, onNotify }) 
         {createPortal(
           <div className="fixed bottom-4 left-1/2 z-[80]">
           {isCommentPanelOpen && (
-            <section role="dialog" aria-modal="false" aria-label="Class comments" className="fixed bottom-0 right-0 flex h-[min(55vh,32rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-slate-200 bg-white shadow-2xl">
+            <section role="dialog" aria-modal="false" aria-label="Class comments" className="fixed bottom-24 right-0 flex h-[min(55vh,32rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-slate-200 bg-white shadow-2xl sm:bottom-0">
               <header className="flex items-center justify-between bg-emerald-950 px-4 py-3 text-white">
                 <div>
                   <h3 className="text-sm font-black">ক্লাসের Comment</h3>
@@ -774,7 +774,7 @@ function LiveClasses({ user, activeBatches = [], canManage = false, onNotify }) 
               </form>
             </section>
           )}
-          <div className="relative -translate-x-1/2 flex max-w-[calc(100vw-1rem)] items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/95 p-2 text-white shadow-2xl backdrop-blur-md">
+          <div className="live-class-control-bar relative -translate-x-1/2 flex max-w-[calc(100vw-1rem)] items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/95 p-2 text-white shadow-2xl backdrop-blur-md">
             <button type="button" onClick={toggleMicrophone} disabled={!mediaPermissions.canPublishMicrophone} title={!mediaPermissions.canPublishMicrophone ? 'শিক্ষক মাইক্রোফোন বন্ধ রেখেছেন' : undefined} className="flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50" aria-label={isMicrophoneEnabled ? 'Mute microphone' : 'Unmute microphone'}>
               {isMicrophoneEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}<span className="hidden sm:inline">{isMicrophoneEnabled ? 'মাইক বন্ধ করুন' : 'মাইক চালু করুন'}</span>
             </button>

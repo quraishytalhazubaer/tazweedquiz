@@ -48,14 +48,14 @@ body {
 }
 
 @media (max-width: 639px) {
-  .flex:not(.flex-col):has(> button + button) {
+  .flex:not(.flex-col):not(.live-class-control-bar):has(> button + button) {
     align-items: stretch;
     justify-content: flex-start;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
 
-  .flex:not(.flex-col):has(> button + button) > button {
+  .flex:not(.flex-col):not(.live-class-control-bar):has(> button + button) > button {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
