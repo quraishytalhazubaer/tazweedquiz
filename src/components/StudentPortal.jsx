@@ -1,10 +1,11 @@
-import { BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, ClipboardList, KeyRound, LogOut, MessageCircle, Pencil, QrCode, ScanLine, UserRound, X } from 'lucide-react'
+import { BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, ClipboardList, KeyRound, LogOut, MessageCircle, Pencil, QrCode, ScanLine, UserRound, Video, X } from 'lucide-react'
 import { Html5Qrcode } from 'html5-qrcode'
 import { useEffect, useState } from 'react'
 import StudentAssignments from './StudentAssignments'
 import CourseMaterials from './CourseMaterials'
 import ProfileEdit from './ProfileEdit'
 import TeacherDirectory from './TeacherDirectory'
+import LiveClasses from './LiveClasses'
 
 const navigation = [
   { id: 'materials', label: 'কোর্স মেটেরিয়াল', icon: BookOpen },
@@ -12,6 +13,7 @@ const navigation = [
   { id: 'attendance', label: 'হাজিরা প্রদান', icon: QrCode },
   { id: 'exam', label: 'তাজবিদ মূল্যায়ন', icon: ClipboardCheck },
   { id: 'teachers', label: 'শিক্ষকের সাথে যোগাযোগ', icon: MessageCircle },
+  { id: 'liveClasses', label: 'লাইভ ক্লাস', icon: Video },
   { id: 'profile', label: 'প্রোফাইল এডিট', icon: Pencil },
 ]
 
@@ -168,6 +170,15 @@ function StudentPortal({ profile, userId, isArchived = false, onProfileSave, pro
         {!isArchived && visibleActiveView === 'assignments' && <StudentAssignments profile={profile} userId={userId} onNotify={onNotify} />}
         {!isArchived && visibleActiveView === 'profile' && <ProfileEdit profile={profile} userId={userId} onSave={onProfileSave} saving={profileSaving} activeBatches={activeBatches} onNotify={onNotify} />}
         {!isArchived && visibleActiveView === 'teachers' && <TeacherDirectory />}
+        {!isArchived && visibleActiveView === 'liveClasses' && (
+          <LiveClasses
+            user={{ role: 'student', user: { id: userId }, name: profile.name }}
+            activeBatches={Array.isArray(profile.batch)
+              ? profile.batch.filter((batch) => activeBatches.includes(batch))
+              : []}
+            onNotify={onNotify}
+          />
+        )}
         {!isArchived && visibleActiveView === 'exam' && examView}
         {!isArchived && visibleActiveView === 'attendance' && (
           <section className="bg-white rounded-3xl border border-slate-200/70 shadow-sm p-8 text-center animate-slide-in">

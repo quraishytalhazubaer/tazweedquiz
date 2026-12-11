@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BookOpen, ClipboardCheck, ClipboardList, KeyRound, Layers, ListChecks, LogOut, Megaphone, MessageCircle, UserRound, Users, X } from 'lucide-react'
+import { BookOpen, ClipboardCheck, ClipboardList, KeyRound, Layers, ListChecks, LogOut, Megaphone, MessageCircle, UserRound, Users, Video, X } from 'lucide-react'
 
 const navigationItems = [
   { id: 'materials', label: 'Course Material', icon: BookOpen },
@@ -9,6 +9,7 @@ const navigationItems = [
   { id: 'batchConfig', label: 'Batch Configuration', icon: Layers },
   { id: 'questions', label: 'Question Management', icon: ListChecks },
   { id: 'attendance', label: 'Attendance', icon: KeyRound },
+  { id: 'liveClasses', label: 'Live classes', icon: Video },
   { id: 'contact', label: 'My Contact', icon: MessageCircle },
   { id: 'users', label: 'User Management', icon: Users },
 ]

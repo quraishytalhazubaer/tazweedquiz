@@ -1,5 +1,6 @@
 export const TEACHER_FEATURES = [
   { key: 'attendance', label: 'Attendance' },
+  { key: 'live_classes', label: 'Live classes' },
   { key: 'materials', label: 'Course materials' },
   { key: 'assignments', label: 'Assignments' },
   { key: 'announcements', label: 'Announcements' },

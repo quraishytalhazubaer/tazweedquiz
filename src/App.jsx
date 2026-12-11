@@ -18,6 +18,7 @@ import GradingWorkspaceComponent from './components/GradingWorkspace';
 import BatchConfiguration from './components/BatchConfiguration';
 import AccountSettingsModal from './components/AccountSettingsModal';
 import TeacherContactSettings from './components/TeacherContactSettings';
+import LiveClasses from './components/LiveClasses';
 import { handleExportExcel, generateSummaryPDF, generateIndividualPDF } from './utils/reports';
 import { hasTeacherPermission } from './constants/teacherPermissions';
 
@@ -34,6 +35,7 @@ const teacherPageLabels = {
   batchConfig: 'Batch Configuration',
   questions: 'Question Management',
   attendance: 'Attendance',
+  liveClasses: 'Live classes',
   contact: 'My Contact',
   users: 'User Management',
 };
@@ -197,11 +199,13 @@ export default function App() {
     ...(hasTeacherPermission(user, 'exam') ? ['batchConfig'] : []),
     ...(hasTeacherPermission(user, 'questions') ? ['questions'] : []),
     ...(hasTeacherPermission(user, 'attendance') ? ['attendance'] : []),
+    ...(hasTeacherPermission(user, 'live_classes') ? ['liveClasses'] : []),
     ...(user?.role === 'teacher' || user?.role === 'admin' ? ['contact'] : []),
     ...(user?.role === 'admin' ? ['users'] : []),
   ];
   const visibleTeacherPage = teacherPages.includes(teacherPage) ? teacherPage : teacherPages[0] || '';
   const isFullWidthStaffView = ['teacher', 'admin'].includes(user?.role) && !user.archived;
+  const isFullWidthStudentLiveClassView = user?.role === 'student' && studentPageLabel === 'লাইভ ক্লাস';
   const activeGradingSubmission = gradingSubmissionId
     ? submissions.find((submission) => String(submission.id) === gradingSubmissionId)
       || (String(gradingSubmission?.id) === gradingSubmissionId ? gradingSubmission : null)
@@ -1467,7 +1471,7 @@ export default function App() {
       />}
 
       {/* Main Container */}
-      <main className={`${isFullWidthStaffView ? 'w-full px-3 sm:px-5 lg:px-6 py-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10'}`}>
+      <main className={`${isFullWidthStaffView || isFullWidthStudentLiveClassView ? 'w-full px-3 sm:px-5 lg:px-6 py-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10'}`}>
         {!user ? (
           <LoginViewComponent
             onLogin={(session) => {
@@ -1574,6 +1578,14 @@ export default function App() {
                 allBatches={allBatches}
                 batchDateRanges={batchDateRanges}
                 canEdit={hasTeacherPermission(user, 'attendance', 'edit')}
+              />
+            )}
+            {visibleTeacherPage === 'liveClasses' && (
+              <LiveClasses
+                user={user}
+                activeBatches={activeBatches}
+                canManage={hasTeacherPermission(user, 'live_classes', 'edit')}
+                onNotify={triggerNotification}
               />
             )}
             {visibleTeacherPage === 'batchConfig' && hasTeacherPermission(user, 'exam') && (
